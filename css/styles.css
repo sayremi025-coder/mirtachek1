@@ -790,3 +790,42 @@ rect.is-neg { fill: var(--danger); }
   .gallery__nav { width: 32px; height: 32px; }
 }
 .gallery--modal .gallery__count { top: auto; right: auto; bottom: 8px; left: 12px; }
+
+/* =========================================================================
+   Кнопки «Назад» в категории и полноэкранный просмотр фото
+   ========================================================================= */
+.back-btn { align-self: flex-start; margin-bottom: 10px; }
+.back-btn--bottom { align-self: center; margin: 4px auto 0; display: flex; }
+.gallery__slide.is-zoomable { cursor: zoom-in; }
+.gallery__zoom { position: absolute; right: 10px; bottom: 10px; width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(21, 23, 28, .55); color: #fff; display: grid; place-items: center; pointer-events: none; }
+.gallery__zoom .i { width: 16px; height: 16px; }
+
+html.lb-open, html.lb-open body { overflow: hidden; }
+.lb { position: fixed; inset: 0; z-index: 300; background: #0b0c10; display: flex; flex-direction: column; color: #fff; }
+.lb__bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; padding-top: max(10px, env(safe-area-inset-top)); flex: none; }
+.lb__count { font-size: 14px; color: #c9ced8; min-width: 48px; }
+.lb__tools { display: flex; gap: 6px; align-items: center; }
+.lb__btn { height: 42px; min-width: 42px; padding: 0 10px; border-radius: 21px; border: 0; background: rgba(255, 255, 255, .14); color: #fff;
+  display: inline-grid; place-items: center; cursor: pointer; font-weight: 600; font-size: 14px; }
+.lb__btn:hover { background: rgba(255, 255, 255, .26); }
+.lb__btn .i { width: 20px; height: 20px; }
+.lb__zoom { min-width: 64px; }
+.lb__stage { position: relative; flex: 1; overflow: hidden; touch-action: none; cursor: zoom-in; display: grid; place-items: center; }
+.lb.is-zoomed .lb__stage { cursor: grab; }
+.lb.is-zoomed .lb__stage:active { cursor: grabbing; }
+.lb__img { width: 100%; height: 100%; object-fit: contain; transform-origin: center center; user-select: none; -webkit-user-drag: none; will-change: transform; }
+.lb__nav { position: absolute; top: 50%; transform: translateY(-50%); width: 46px; height: 46px; border-radius: 50%; border: 0;
+  background: rgba(255, 255, 255, .16); color: #fff; display: grid; place-items: center; cursor: pointer; }
+.lb__nav:hover { background: rgba(255, 255, 255, .3); }
+.lb__nav--prev { left: 12px; }
+.lb__nav--next { right: 12px; }
+.lb.is-zoomed .lb__nav { opacity: .35; }
+.lb__hint { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: rgba(0, 0, 0, .65);
+  padding: 7px 14px; border-radius: 999px; font-size: 13px; color: #e5e7eb; white-space: nowrap; pointer-events: none; transition: opacity .4s; }
+.lb__hint.is-off { opacity: 0; }
+@media (max-width: 760px) {
+  .lb__nav { width: 40px; height: 40px; }
+  .lb__nav--prev { left: 6px; }
+  .lb__nav--next { right: 6px; }
+}

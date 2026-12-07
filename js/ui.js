@@ -106,9 +106,10 @@ export function gallery(p, cls = '') {
   const list = p ? [p.imageUrl, ...(Array.isArray(p.images) ? p.images : [])].map((x) => String(x || '').trim()).filter(Boolean) : [];
   const imgs = [...new Set(list)];
   const fb = p && p.type === 'service' ? 'wrench' : 'package';
-  if (imgs.length <= 1) return `<div class="gallery ${cls}"><div class="gallery__track"><div class="gallery__slide">${thumb(p)}</div></div></div>`;
+  const zoom = (i) => (p && p.id && imgs.length ? ` data-action="zoom" data-id="${esc(p.id)}" data-i="${i}" title="Нажмите, чтобы увеличить"` : '');
+  if (imgs.length <= 1) return `<div class="gallery ${cls}"><div class="gallery__track"><div class="gallery__slide${imgs.length ? ' is-zoomable' : ''}"${zoom(0)}>${thumb(p)}</div></div>${imgs.length ? `<span class="gallery__zoom" aria-hidden="true">${icon('search')}</span>` : ''}</div>`;
   return `<div class="gallery ${cls}" data-gallery>
-    <div class="gallery__track">${imgs.map((src, i) => `<div class="gallery__slide"><img src="${esc(normalizeImageUrl(src))}" alt="Фото ${i + 1}" loading="lazy" referrerpolicy="no-referrer" data-fallback="${fb}"></div>`).join('')}</div>
+    <div class="gallery__track">${imgs.map((src, i) => `<div class="gallery__slide is-zoomable"${zoom(i)}><img src="${esc(normalizeImageUrl(src))}" alt="Фото ${i + 1}" loading="lazy" referrerpolicy="no-referrer" data-fallback="${fb}"></div>`).join('')}</div>
     <button type="button" class="gallery__nav gallery__nav--prev" data-action="gallery" data-dir="-1" aria-label="Предыдущее фото">${icon('chevronLeft')}</button>
     <button type="button" class="gallery__nav gallery__nav--next" data-action="gallery" data-dir="1" aria-label="Следующее фото">${icon('chevronRight')}</button>
     <div class="gallery__dots">${imgs.map((_, i) => `<span class="${i ? '' : 'is-on'}"></span>`).join('')}</div>

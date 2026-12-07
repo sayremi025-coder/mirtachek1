@@ -6,6 +6,7 @@ import { S, Actions, Views, App, persistCart, persistFavs } from '../state.js';
 import { $, esc, num, norm, money, opts, waLink, openExternal, normalizeImageUrl } from '../utils.js';
 import { icon } from '../icons.js';
 import { toast, openModal, closeModal, paginate, pagerHTML, segBtns, emptyState, thumb, stepper, gallery, syncGallery } from '../ui.js';
+import { openLightbox, isOpen as lightboxOpen, close as closeLightbox, consumeSkipPop } from '../lightbox.js';
 
 // Точки и счетчик фото обновляются при свайпе галереи
 document.addEventListener('scroll', (e) => {
@@ -121,7 +122,7 @@ export const INFO_PAGES = [
   ['about', 'О компании'], ['service', 'Сервис и гарантии'], ['delivery', 'Доставка'], ['contacts', 'Контакты'],
 ];
 function infoMenuHTML() {
-  return `<nav class="info-menu" aria-label="Информация">${INFO_PAGES.map(([k, l]) => `<button type="button" class="info-menu__btn" data-action="info-page" data-page="${k}">${esc(l)}</button>`).join('')}</nav>`;
+  return `<nav class="info-menu" id="infoMenu" aria-label="Информация">${INFO_PAGES.map(([k, l]) => `<button type="button" class="info-menu__btn" data-action="info-page" data-page="${k}">${esc(l)}</button>`).join('')}</nav>`;
 }
 function categoryTilesHTML() {
   const tiles = D.categoryTiles();
@@ -149,10 +150,10 @@ Views.catalog = {
         <div class="carousel" id="carousel"></div>
       </section>
       <div class="view-head" id="catalogTop"><div>
-        <button type="button" class="link back-link" data-action="open-category" data-cat="all" id="catBack">${icon('chevronLeft')}Все категории</button>
+        <button type="button" class="btn btn--blue back-btn" data-action="cat-back" id="catBack">${icon('chevronLeft')}Назад к категориям</button>
         <h1 id="catTitle">Все товары и услуги</h1>
-        <p class="muted">Цены: <b>${r === 'store' ? 'для магазина' : r === 'dealer' ? 'дилерские' : r === 'admin' ? 'все уровни' : 'розничные'}</b>.</p></div></div>
-      <div class="toolbar">
+        <p class="muted" id="catPrices">Цены: <b>${r === 'store' ? 'для магазина' : r === 'dealer' ? 'дилерские' : r === 'admin' ? 'все уровни' : 'розничные'}</b>.</p></div></div>
+      <div class="toolbar" id="catToolbar">
         <label class="search">${icon('search')}<input type="search" data-bind="catalog.q" value="${esc(f.q)}" placeholder="Поиск: название, описание, категория, артикул" aria-label="Поиск"></label>
         <div class="seg" data-seg="catalog.type">${segBtns('catalog.type', [['all', 'Все'], ['product', 'Товары'], ['service', 'Услуги']])}</div>
         <select data-bind="catalog.category" id="catCategory" aria-label="Категория"></select>
@@ -160,7 +161,8 @@ Views.catalog = {
       </div>
       <div class="plist" id="catalogGrid"></div>
       <div id="catalogPager"></div>
-      ${['guest', 'customer'].includes(r) ? `<section class="panel request-panel">
+      <button type="button" class="btn btn--ghost btn--lg back-btn back-btn--bottom" data-action="cat-back" id="catBackBottom">${icon('chevronLeft')}Назад на главную</button>
+      ${['guest', 'customer'].includes(r) ? `<section class="panel request-panel" id="reqPanel">
         <div><h2 class="panel__title">Нужна консультация или изделие на заказ?</h2><p class="muted">Оставьте заявку — мы перезвоним или напишем в WhatsApp.</p></div>
         <form id="requestForm" class="request-form">
           <input type="text" name="name" placeholder="Ваше имя" required value="${esc((Data.profile || {}).name || '')}">
@@ -177,7 +179,14 @@ Views.catalog = {
     const tiles = categoryTilesHTML();
     $('#catHome').hidden = !home || !tiles;
     $('#catTiles').innerHTML = tiles;
+    const inCat = S.catalog.category !== 'all' && !S.catalog.q.trim();
     $('#catBack').hidden = home;
+    $('#catBackBottom').hidden = home;
+    // внутри категории — только товары с пагинацией: без поиска, фильтров, меню и заявки
+    $('#catToolbar').hidden = inCat;
+    $('#catPrices').hidden = inCat;
+    $('#infoMenu').hidden = inCat;
+    if ($('#reqPanel')) $('#reqPanel').hidden = inCat;
     $('#catTitle').textContent = S.catalog.category !== 'all' ? S.catalog.category : S.catalog.q.trim() ? 'Результаты поиска' : 'Все товары и услуги';
     const items = carouselItems();
     $('#carouselWrap').hidden = !items.length || !home;
@@ -298,8 +307,17 @@ Object.assign(Actions, {
   'wa-company': () => companyWA(`Здравствуйте, «${D.companyName()}»! У меня вопрос.`),
   'scroll-catalog': () => { const el = $('#catalogTop'); if (el) el.scrollIntoView({ behavior: 'smooth' }); },
   carousel: (el) => { const c = $('#carousel'); if (c) c.scrollBy({ left: num(el.dataset.dir) * c.clientWidth * 0.8, behavior: 'smooth' }); },
+  zoom: (el) => {
+    const p = D.product(el.dataset.id);
+    if (p) openLightbox(D.productImages(p), num(el.dataset.i));
+  },
+  'cat-back': () => {
+    if (history.state && history.state.mtCat) history.back();
+    else goHome();
+  },
   'open-category': (el) => {
     const cat = el.dataset.cat || 'all';
+    if (cat !== 'all') { try { history.pushState({ mtCat: cat }, '', '#catalog'); } catch (e) { /* ignore */ } }
     Object.assign(S.catalog, { category: cat, q: cat === 'all' ? '' : S.catalog.q, type: 'all', page: 1, all: false });
     if (S.view !== 'catalog') { App.go('catalog'); return; }
     const q = $('[data-bind="catalog.q"]'); if (q && cat === 'all') q.value = '';
@@ -314,8 +332,24 @@ Object.assign(Actions, {
     const next = (i + num(el.dataset.dir) + n) % n;
     track.scrollTo({ left: next * track.clientWidth, behavior: 'smooth' });
   },
-  'show-all': () => { Object.assign(S.catalog, { all: true, category: 'all', page: 1 }); App.renderView(); const t = $('#catalogTop'); if (t) t.scrollIntoView({ behavior: 'smooth' }); },
+  'show-all': () => { try { history.pushState({ mtCat: '*' }, '', '#catalog'); } catch (e) { /* ignore */ } Object.assign(S.catalog, { all: true, category: 'all', page: 1 }); App.renderView(); const t = $('#catalogTop'); if (t) t.scrollIntoView({ behavior: 'smooth' }); },
   'call-company': () => { const ph = D.companyCallPhone(); if (ph) location.href = 'tel:+' + ph.replace(/\D/g, ''); },
+});
+
+/** Возврат на главный экран каталога (плитки категорий) */
+function goHome() {
+  Object.assign(S.catalog, { category: 'all', q: '', type: 'all', page: 1, all: false });
+  const q = $('[data-bind="catalog.q"]'); if (q) q.value = '';
+  if (S.view !== 'catalog') { App.go('catalog'); return; }
+  App.renderView();
+  window.scrollTo({ top: 0 });
+}
+
+// Кнопка «Назад» телефона: сначала закрывает фото, потом выходит из категории
+window.addEventListener('popstate', () => {
+  if (consumeSkipPop()) return;
+  if (lightboxOpen()) { closeLightbox(true); return; }
+  if (S.view === 'catalog' && (S.catalog.category !== 'all' || S.catalog.all)) goHome();
 });
 
 /* ------------------------- Информационные страницы ---------------------- */
