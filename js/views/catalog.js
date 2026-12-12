@@ -130,7 +130,7 @@ function categoryTilesHTML() {
   if (!tiles.length) return '';
   return tiles.map((c) => `<button type="button" class="cat-tile" data-action="open-category" data-cat="${esc(c.name)}">
     <span class="cat-tile__media">${c.imageUrl ? `<img src="${esc(normalizeImageUrl(c.imageUrl))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-fallback="package">` : `<span class="ph">${icon(c.service ? 'wrench' : 'package')}</span>`}</span>
-    <span class="cat-tile__name">${esc(c.name)}</span><small class="cat-tile__count">${c.count} ${c.count % 10 === 1 && c.count % 100 !== 11 ? 'позиция' : c.count % 10 >= 2 && c.count % 10 <= 4 && (c.count % 100 < 12 || c.count % 100 > 14) ? 'позиции' : 'позиций'}</small>
+    <span class="cat-tile__name">${esc(c.label || c.name)}</span><small class="cat-tile__count">${c.count} ${c.count % 10 === 1 && c.count % 100 !== 11 ? 'позиция' : c.count % 10 >= 2 && c.count % 10 <= 4 && (c.count % 100 < 12 || c.count % 100 > 14) ? 'позиции' : 'позиций'}</small>
   </button>`).join('');
 }
 const isHome = () => !S.catalog.all && S.catalog.category === 'all' && !S.catalog.q.trim() && S.catalog.type === 'all';
@@ -175,7 +175,7 @@ Views.catalog = {
   body() {
     const cats = D.categories();
     if (S.catalog.category !== 'all' && !cats.includes(S.catalog.category)) S.catalog.category = 'all';
-    $('#catCategory').innerHTML = opts([['all', 'Все категории'], ...cats.map((c) => [c, c])], S.catalog.category);
+    $('#catCategory').innerHTML = opts([['all', 'Все категории'], ...cats.map((c) => [c, D.catLabel(c)])], S.catalog.category);
     const home = isHome();
     const tiles = categoryTilesHTML();
     $('#catHome').hidden = !home || !tiles;
@@ -188,7 +188,7 @@ Views.catalog = {
     $('#catPrices').hidden = inCat;
     $('#infoMenu').hidden = inCat;
     if ($('#reqPanel')) $('#reqPanel').hidden = inCat;
-    $('#catTitle').textContent = S.catalog.category !== 'all' ? S.catalog.category : S.catalog.q.trim() ? 'Результаты поиска' : 'Все товары и услуги';
+    $('#catTitle').textContent = S.catalog.category !== 'all' ? D.catLabel(S.catalog.category) : S.catalog.q.trim() ? 'Результаты поиска' : 'Все товары и услуги';
     const items = carouselItems();
     $('#carouselWrap').hidden = !items.length || !home;
     $('#carousel').innerHTML = items.map((p) => `<button type="button" class="carousel__item" data-action="open-product" data-id="${p.id}">

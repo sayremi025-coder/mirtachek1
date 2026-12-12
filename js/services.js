@@ -283,6 +283,55 @@ export async function importProducts(rows) {
   return { created, updated };
 }
 
+/** Категории: переименовать (или перенести все товары в другую категорию) и удалить старое имя.
+ *  В настройках старое имя помечается deleted — так работает и слияние полей Firestore. */
+export async function renameCategory(oldName, newName, extra = {}) {
+  if (!D.isAdmin()) throw new Error('Только администратор');
+  const from = String(oldName || '').trim(), to = String(newName || '').trim();
+  if (!from) throw new Error('Не выбрана категория');
+  const meta = Object.assign({}, Data.settings.categories || {});
+  const prev = meta[from] || {};
+  const ops = [];
+  let moved = 0;
+  if (to && to !== from) {
+    Data.list('products').filter((p) => String(p.category || '').trim() === from).forEach((p) => {
+      ops.push({ op: 'merge', col: 'products', id: p.id, data: { category: to, updatedAt: now() } });
+      moved++;
+    });
+    const target = meta[to] && !meta[to].deleted ? meta[to] : { imageUrl: prev.imageUrl || '', order: prev.order ?? '', hidden: Boolean(prev.hidden), nameKk: '' };
+    meta[to] = Object.assign({}, target, extra, { deleted: false });
+    meta[from] = { deleted: true, imageUrl: '', order: '', hidden: true, nameKk: '' };
+    ops.push(auditOp('catalog', `Категория «${from}» → «${to}» (${moved} поз.)`));
+  } else {
+    meta[from] = Object.assign({}, prev, extra, { deleted: false });
+  }
+  ops.push({ op: 'merge', col: 'settings', id: 'public', data: { categories: meta } });
+  await Data.commit(ops);
+  return moved;
+}
+/** Удалить категорию. Если в ней есть товары — они переносятся в moveTo */
+export async function deleteCategory(name, moveTo) {
+  if (!D.isAdmin()) throw new Error('Только администратор');
+  const has = Data.list('products').some((p) => String(p.category || '').trim() === name);
+  if (has && !moveTo) throw new Error('Сначала выберите, куда перенести товары');
+  if (has) return renameCategory(name, moveTo);
+  const meta = Object.assign({}, Data.settings.categories || {});
+  meta[name] = { deleted: true, imageUrl: '', order: '', hidden: true, nameKk: '' };
+  await Data.commit([{ op: 'merge', col: 'settings', id: 'public', data: { categories: meta } }, auditOp('catalog', `Удалена категория «${name}»`)]);
+  return 0;
+}
+/** Добавить пустую категорию (появится на главной, когда в ней будут товары) */
+export async function addCategory(name, nameKk = '') {
+  if (!D.isAdmin()) throw new Error('Только администратор');
+  const n = String(name || '').trim();
+  if (!n) throw new Error('Введите название');
+  const meta = Object.assign({}, Data.settings.categories || {});
+  if (meta[n] && !meta[n].deleted) throw new Error('Такая категория уже есть');
+  const maxOrder = Math.max(0, ...Object.values(meta).filter((m) => !m.deleted).map((m) => num(m.order)));
+  meta[n] = { imageUrl: '', order: maxOrder + 1, hidden: false, nameKk: String(nameKk || '').trim(), deleted: false };
+  await Data.commit([{ op: 'merge', col: 'settings', id: 'public', data: { categories: meta } }, auditOp('catalog', `Добавлена категория «${n}»`)]);
+}
+
 /** Склад: приход, списание, инвентаризация */
 export async function stockOperation({ productId, mode, qty, reason }) {
   if (!D.isAdmin()) throw new Error('Только администратор');

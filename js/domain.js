@@ -52,7 +52,7 @@ export function categoryTiles() {
   return Object.values(map).map((c) => {
     const m = meta[c.name] || {};
     const base = APP.CATEGORIES.indexOf(c.name);
-    return Object.assign(c, { imageUrl: m.imageUrl || c.imageUrl, order: m.order != null && m.order !== '' ? num(m.order) : base >= 0 ? base + 1 : 999, hidden: Boolean(m.hidden) });
+    return Object.assign(c, { label: isKK() && m.nameKk ? m.nameKk : c.name, imageUrl: m.imageUrl || c.imageUrl, order: m.order != null && m.order !== '' ? num(m.order) : base >= 0 ? base + 1 : 999, hidden: Boolean(m.hidden || m.deleted) });
   }).filter((c) => !c.hidden).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'ru'));
 }
 
@@ -72,10 +72,20 @@ export const products = () => Data.list('products').map(withPrices);
 export const product = (id) => { const p = Data.get('products', id); return p ? withPrices(p) : null; };
 export const levelPrice = (p, level) => num(level === 'store' ? p.storePrice : level === 'dealer' ? p.dealerPrice : level === 'cost' ? p.costPrice : p.retailPrice);
 export const roleLevel = (r = role()) => (r === 'store' ? 'store' : r === 'dealer' ? 'dealer' : 'retail');
-const catRank = (c) => { const i = APP.CATEGORIES.indexOf(c); return i < 0 ? 999 : i; };
+const catMeta = () => Data.settings.categories || {};
+const catRank = (c) => { const m = catMeta()[c]; if (m && m.order != null && m.order !== '') return num(m.order); const i = APP.CATEGORIES.indexOf(c); return i < 0 ? 999 : i + 1; };
+/** Название категории на текущем языке (казахское — из настроек категорий) */
+export const catLabel = (name) => { const m = catMeta()[name]; return isKK() && m && m.nameKk ? m.nameKk : name; };
+/** Все категории для админки: из настроек (кроме удаленных) + из товаров; без настроек — базовый список */
+export function allCategories() {
+  const meta = catMeta();
+  const keys = Object.keys(meta);
+  const base = keys.length ? keys.filter((k) => !meta[k].deleted) : APP.CATEGORIES.slice();
+  return [...new Set([...base, ...categories()])].sort((a, b) => catRank(a) - catRank(b) || a.localeCompare(b, 'ru'));
+}
 export const categories = () => [...new Set(Data.list('products').map((p) => String(p.category || '').trim()).filter(Boolean))].sort((a, b) => catRank(a) - catRank(b) || a.localeCompare(b, 'ru'));
 /** Категории для выбора в форме товара: основной список + те, что уже есть у товаров */
-export const categoryOptions = () => [...new Set([...APP.CATEGORIES, ...categories()])];
+export const categoryOptions = () => allCategories();
 
 /* ------------------------------ Видимость ------------------------------- */
 export function canSee(rec) {
