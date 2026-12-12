@@ -4,6 +4,7 @@
    ========================================================================= */
 import { Data } from './data.js';
 import { APP } from './config.js';
+import { isKK } from './i18n.js';
 import { num, norm, sum, round2, inRange, ymd, DAY, fmtDate } from './utils.js';
 
 export const COMPANY = 'company';
@@ -21,6 +22,10 @@ export const dealers = () => users().filter((u) => u.role === 'dealer' && !u.blo
 export const companyName = () => Data.settings.companyName || APP.BRAND;
 export const companyPhone = () => Data.settings.whatsapp || APP.WHATSAPP_DEFAULT;
 export const companyCallPhone = () => Data.settings.phone || APP.PHONE_DEFAULT;
+
+/** Название и описание товара на выбранном языке (казахские — если заполнены) */
+export const pname = (p) => (p ? (isKK() && p.nameKk ? p.nameKk : p.name) : '');
+export const pdesc = (p) => (p ? (isKK() && p.descriptionKk ? p.descriptionKk : p.description || '') : '');
 
 /** Все фото товара: главное + дополнительные, без повторов */
 export function productImages(p) {
@@ -46,7 +51,8 @@ export function categoryTiles() {
   });
   return Object.values(map).map((c) => {
     const m = meta[c.name] || {};
-    return Object.assign(c, { imageUrl: m.imageUrl || c.imageUrl, order: m.order != null && m.order !== '' ? num(m.order) : 999, hidden: Boolean(m.hidden) });
+    const base = APP.CATEGORIES.indexOf(c.name);
+    return Object.assign(c, { imageUrl: m.imageUrl || c.imageUrl, order: m.order != null && m.order !== '' ? num(m.order) : base >= 0 ? base + 1 : 999, hidden: Boolean(m.hidden) });
   }).filter((c) => !c.hidden).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'ru'));
 }
 
@@ -66,7 +72,10 @@ export const products = () => Data.list('products').map(withPrices);
 export const product = (id) => { const p = Data.get('products', id); return p ? withPrices(p) : null; };
 export const levelPrice = (p, level) => num(level === 'store' ? p.storePrice : level === 'dealer' ? p.dealerPrice : level === 'cost' ? p.costPrice : p.retailPrice);
 export const roleLevel = (r = role()) => (r === 'store' ? 'store' : r === 'dealer' ? 'dealer' : 'retail');
-export const categories = () => [...new Set(Data.list('products').map((p) => String(p.category || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ru'));
+const catRank = (c) => { const i = APP.CATEGORIES.indexOf(c); return i < 0 ? 999 : i; };
+export const categories = () => [...new Set(Data.list('products').map((p) => String(p.category || '').trim()).filter(Boolean))].sort((a, b) => catRank(a) - catRank(b) || a.localeCompare(b, 'ru'));
+/** Категории для выбора в форме товара: основной список + те, что уже есть у товаров */
+export const categoryOptions = () => [...new Set([...APP.CATEGORIES, ...categories()])];
 
 /* ------------------------------ Видимость ------------------------------- */
 export function canSee(rec) {

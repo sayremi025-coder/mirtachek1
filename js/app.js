@@ -8,6 +8,7 @@ import { $, $$, esc, num, setPath, debounce, opts } from './utils.js';
 import { icon } from './icons.js';
 import { toast, openModal, closeModal, syncSegs, formDialog } from './ui.js';
 import { APP } from './config.js';
+import { startI18n } from './i18n.js';
 
 import './views/catalog.js';
 import { submitRequest } from './views/catalog.js';
@@ -267,6 +268,7 @@ async function boot() {
     img.replaceWith(ph);
   }, true);
   $('#modalClose').innerHTML = icon('x');
+  startI18n();
   const hash = location.hash.replace('#', '');
   if (TABS[hash]) S.view = hash;
   Data.on((what) => {

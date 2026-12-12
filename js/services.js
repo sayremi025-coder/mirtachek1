@@ -220,6 +220,8 @@ export function normalizeProduct(src, existing) {
     isNew: Boolean(src.isNew), featured: Boolean(src.featured), imageUrl: normalizeImageUrl(src.imageUrl),
     images: src.images === undefined ? ((existing && Data.get('products', existing.id)) || {}).images || [] : parseImageList(src.images).filter((u) => u !== normalizeImageUrl(src.imageUrl)),
     oldPrice: round2(num(src.oldPrice)),
+    nameKk: src.nameKk === undefined ? ((existing && Data.get('products', existing.id)) || {}).nameKk || '' : String(src.nameKk || '').trim(),
+    descriptionKk: src.descriptionKk === undefined ? ((existing && Data.get('products', existing.id)) || {}).descriptionKk || '' : String(src.descriptionKk || '').trim(),
     createdAt: existing ? existing.createdAt || now() : num(src.createdAt) || now(), updatedAt: now(),
   });
   ['storePrice', 'dealerPrice', 'costPrice'].forEach((k) => delete p[k]);
@@ -268,6 +270,8 @@ export async function importProducts(rows) {
     if (match && !src.imageUrl) src.imageUrl = match.imageUrl || '';
     if (match && (src.images === undefined || !parseImageList(src.images).length)) src.images = undefined;
     if (match && !num(src.oldPrice) && src.oldPrice === undefined) src.oldPrice = match.oldPrice || 0;
+    if (match && !src.nameKk) src.nameKk = undefined;
+    if (match && !src.descriptionKk) src.descriptionKk = undefined;
     const { p, prices } = normalizeProduct(src, match || null);
     if (match) updated++; else created++;
     ops.push(...productOps(p, prices));

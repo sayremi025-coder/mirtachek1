@@ -6,6 +6,7 @@ import { S, Actions, Views, App, persistCart, persistFavs } from '../state.js';
 import { $, esc, num, norm, money, opts, waLink, openExternal, normalizeImageUrl } from '../utils.js';
 import { icon } from '../icons.js';
 import { toast, openModal, closeModal, paginate, pagerHTML, segBtns, emptyState, thumb, stepper, gallery, syncGallery } from '../ui.js';
+import { isKK } from '../i18n.js';
 import { openLightbox, isOpen as lightboxOpen, close as closeLightbox, consumeSkipPop } from '../lightbox.js';
 
 // Точки и счетчик фото обновляются при свайпе галереи
@@ -43,7 +44,7 @@ export function productCard(p, variant = 'catalog') {
     <button type="button" class="product__media" data-action="open-product" data-id="${p.id}" aria-label="Открыть: ${esc(p.name)}">${thumb(p)}${p.isNew ? '<span class="tag tag--new">Новинка</span>' : ''}</button>
     <div class="product__body">
       <div class="product__meta"><span class="tag">${isService ? 'Услуга' : 'Товар'}</span><span class="muted">${esc(p.category || 'Без категории')}</span></div>
-      <h3 class="product__title"><a href="#" data-action="open-product" data-id="${p.id}">${esc(p.name)}</a></h3>
+      <h3 class="product__title"><a href="#" data-action="open-product" data-id="${p.id}">${esc(D.pname(p))}</a></h3>
       ${priceBlock(p)}${stockLabel(p)}
     </div>
     <div class="product__actions">${actions}</div>
@@ -57,11 +58,11 @@ export function productBigCard(p) {
   const sale = D.onSale(p);
   const retailView = D.roleLevel() === 'retail';
   const badges = [sale ? '<span class="pbadge pbadge--sale">Акция</span>' : '', p.isNew ? '<span class="pbadge pbadge--new">Новинка</span>' : ''].join('');
-  const desc = String(p.description || '');
+  const desc = String(D.pdesc(p) || '');
   return `<article class="pcard">
     <div class="pcard__media">${gallery(p)}${badges ? `<div class="pcard__badges">${badges}</div>` : ''}</div>
     <div class="pcard__body">
-      <h3 class="pcard__title"><a href="#" data-action="open-product" data-id="${p.id}">${esc(p.name)}</a></h3>
+      <h3 class="pcard__title"><a href="#" data-action="open-product" data-id="${p.id}">${esc(D.pname(p))}</a></h3>
       ${desc ? `<p class="pcard__desc">${esc(desc)}</p>` : ''}
       <div class="pcard__price"><b>${money(shownPrice(p))}</b>${sale && retailView ? `<s>${money(p.oldPrice)}</s>` : ''}</div>
       ${D.role() === 'admin' || D.role() === 'dealer' || D.role() === 'store' ? priceBlock(p).replace(/<div class="product__price">[\s\S]*?<\/div>/, '') : ''}
@@ -81,7 +82,7 @@ function filtered() {
   let list = D.products();
   if (f.type !== 'all') list = list.filter((p) => (p.type || 'product') === f.type);
   if (f.category !== 'all') list = list.filter((p) => String(p.category || '').trim() === f.category);
-  if (q) list = list.filter((p) => norm([p.name, p.description, p.category, p.sku].join(' ')).includes(q));
+  if (q) list = list.filter((p) => norm([p.name, p.description, p.nameKk, p.descriptionKk, p.category, p.sku].join(' ')).includes(q));
   const pr = shownPrice;
   const nm = (a, b) => String(a.name).localeCompare(String(b.name), 'ru');
   const sorters = {
@@ -97,9 +98,9 @@ function heroHTML() {
   if (!['guest', 'customer'].includes(r)) return '';
   return `<section class="hero">
     <div class="hero__text">
-      <span class="eyebrow">Тачки для сада и дома · сварочные изделия</span>
-      <h1>${esc(D.companyName())}: тачки для сада и дома, сварочное оборудование</h1>
-      <p>Садовые и строительные тачки, колеса и запчасти к ним, сварочные аппараты, электроды и средства защиты. Оформите заказ и договоритесь с нами в WhatsApp о самовывозе или доставке.</p>
+      <span class="eyebrow">Тачки для сада и дома · сварные изделия</span>
+      <h1>${esc(D.companyName())}: тачки для сада и дома, сварные изделия ручной работы</h1>
+      <p>Садовые и строительные тачки, мангалы, ошақтар, котлы, полки и вешалки — сами варим вручную, делаем и на заказ. Оформите заказ и договоритесь с нами в WhatsApp о самовывозе или доставке.</p>
       <div class="btn-row">
         <button type="button" class="btn btn--primary" data-action="scroll-catalog">${icon('package')}Открыть каталог</button>
         <button type="button" class="btn btn--wa" data-action="wa-company">${icon('whatsapp')}Написать в WhatsApp</button>
@@ -167,7 +168,7 @@ Views.catalog = {
         <form id="requestForm" class="request-form">
           <input type="text" name="name" placeholder="Ваше имя" required value="${esc((Data.profile || {}).name || '')}">
           <input type="tel" name="phone" placeholder="Телефон" required value="${esc((Data.profile || {}).phone || '')}">
-          <input type="text" name="text" placeholder="Что нужно: тачка, урна, колесо, изделие на заказ..." required>
+          <input type="text" name="text" placeholder="Что нужно: тачка, мангал, ошақ, изделие на заказ..." required>
           <button type="submit" class="btn btn--dark">${icon('send')}Отправить</button>
         </form></section>` : ''}`;
   },
@@ -191,7 +192,7 @@ Views.catalog = {
     const items = carouselItems();
     $('#carouselWrap').hidden = !items.length || !home;
     $('#carousel').innerHTML = items.map((p) => `<button type="button" class="carousel__item" data-action="open-product" data-id="${p.id}">
-      <span class="carousel__media">${thumb(p)}</span><b>${esc(p.name)}</b><span class="carousel__price">${money(shownPrice(p))}</span></button>`).join('');
+      <span class="carousel__media">${thumb(p)}</span><b>${esc(D.pname(p))}</b><span class="carousel__price">${money(shownPrice(p))}</span></button>`).join('');
     const showList = !home || !tiles;
     $('#catalogTop').hidden = !showList;
     $('#catalogGrid').hidden = !showList;
@@ -240,9 +241,9 @@ export function openProduct(id, silent = false) {
     <div class="pmodal__media">${gallery(p, 'gallery--modal')}${D.onSale(p) ? '<div class="pcard__badges"><span class="pbadge pbadge--sale">Акция</span></div>' : ''}</div>
     <div class="pmodal__info">
       <div class="product__meta"><span class="tag">${isService ? 'Услуга' : 'Товар'}</span>${p.isNew ? '<span class="tag tag--new">Новинка</span>' : ''}<span class="muted">${esc(p.category || 'Без категории')}</span></div>
-      <h2 id="modalTitle">${esc(p.name)}</h2>
+      <h2 id="modalTitle">${esc(D.pname(p))}</h2>
       ${p.sku ? `<p class="muted">Артикул: ${esc(p.sku)}</p>` : ''}
-      <p class="pmodal__desc">${esc(p.description || 'Описание пока не заполнено.')}</p>
+      <p class="pmodal__desc">${esc(D.pdesc(p) || 'Описание пока не заполнено.')}</p>
       <dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${money(v)}</dd>`).join('')}
         <dt>${isService ? 'Тип' : 'Наличие'}</dt><dd>${isService ? 'Услуга, по записи' : num(p.stock) > 0 ? `${num(p.stock)} ${esc(p.unit || 'шт')}` : 'Под заказ'}</dd></dl>
       <div class="qty-row"><span class="muted">Количество</span>${stepper('modalQty', 1)}</div>
@@ -263,7 +264,7 @@ export function addToCart(id, qty = 1) {
   if (line) line.qty = num(line.qty) + q; else S.cart.push({ id, qty: q });
   persistCart();
   App.render();
-  toast(`В корзине: ${p.name}`, 'ok', 2000);
+  toast(`В корзине: ${D.pname(p)}`, 'ok', 2000);
 }
 
 function toggleFav(id) {
@@ -356,9 +357,17 @@ window.addEventListener('popstate', () => {
 export function openInfoPage(key) {
   const s = Data.settings;
   const title = (INFO_PAGES.find(([k]) => k === key) || [, 'Информация'])[1];
-  const texts = { about: s.aboutText, service: s.serviceText, delivery: s.deliveryText };
+  const kk = isKK();
+  const texts = kk
+    ? { about: s.aboutTextKk || '', service: s.serviceTextKk || '', delivery: s.deliveryTextKk || '' }
+    : { about: s.aboutText, service: s.serviceText, delivery: s.deliveryText };
+  const defaultsKk = {
+    about: `«${D.companyName()}» — 1 және 2 балонды арбалар, ошақтар, мангалдар, қазандықтар, бетонға арналған бұйымдар, балондар, сөрелер мен ілгіштер. Дәнекерленген бұйымдарды өзіміз қолмен жасаймыз; сіздің өлшеміңіз бойынша тапсырыспен де жасаймыз. Сатып алушылармен, дүкендермен және дилерлермен жұмыс істейміз.`,
+    service: 'Бұйымдарға кепілдік, арбаларды жөндеу және қызмет көрсету. Кепілдік шарттарын менеджерден біліңіз.',
+    delivery: 'Өзі алып кету немесе қала мен облыс бойынша жеткізу. Бағасы мен мерзімін тапсырыс бергеннен кейін WhatsApp арқылы келісеміз.',
+  };
   const defaults = {
-    about: `«${D.companyName()}» — тачки для сада и дома, урны и сварочные изделия. Работаем с покупателями, магазинами и дилерами.`,
+    about: `«${D.companyName()}» — арбы (тачки) на 1 и 2 балона, ошақтар, мангалы, котлы, изделия для бетона, балоны, полки и вешалки. Сварные изделия делаем сами, вручную; возможно изготовление на заказ по вашим размерам. Работаем с покупателями, магазинами и дилерами.`,
     service: 'Гарантия на изделия, ремонт и обслуживание тачек. Условия гарантии уточняйте у менеджера.',
     delivery: 'Самовывоз или доставка по городу и области. Стоимость и сроки согласуем в WhatsApp после оформления заказа.',
   };
@@ -372,7 +381,7 @@ export function openInfoPage(key) {
       </dl>
       <div class="btn-row">${phone ? `<a class="btn btn--primary" href="tel:+${esc(phone.replace(/\D/g, ''))}">${icon('phone')}Позвонить</a>` : ''}
         <button type="button" class="btn btn--wa" data-action="wa-company">${icon('whatsapp')}Написать в WhatsApp</button></div>`
-    : `<p class="pre">${esc(texts[key] || defaults[key])}</p>
+    : `<p class="pre">${esc(texts[key] || (kk ? defaultsKk[key] : defaults[key]))}</p>
       <div class="btn-row"><button type="button" class="btn btn--wa" data-action="wa-company">${icon('whatsapp')}Задать вопрос в WhatsApp</button></div>`;
   openModal(`<h2 id="modalTitle">${esc(title)}</h2>${body}`);
 }

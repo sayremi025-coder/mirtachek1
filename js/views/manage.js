@@ -15,12 +15,12 @@ export const CATALOG_COLUMNS = [
   ['id', 'ID'], ['sku', 'Артикул'], ['type', 'Тип'], ['name', 'Название'], ['category', 'Категория'], ['description', 'Описание'],
   ['unit', 'Ед. изм.'], ['retailPrice', 'Розница'], ['storePrice', 'Цена магазина'], ['dealerPrice', 'Цена дилера'], ['costPrice', 'Закуп'],
   ['stock', 'Остаток'], ['isNew', 'Новинка'], ['featured', 'На главной'], ['imageUrl', 'Фото (ссылка)'],
-  ['images', 'Доп. фото (ссылки)'], ['oldPrice', 'Старая цена'],
+  ['images', 'Доп. фото (ссылки)'], ['oldPrice', 'Старая цена'], ['nameKk', 'Название (каз.)'], ['descriptionKk', 'Описание (каз.)'],
 ];
 const ALIASES = (() => {
   const m = {};
   CATALOG_COLUMNS.forEach(([k, ru]) => { m[norm(k)] = k; m[norm(ru)] = k; });
-  Object.assign(m, { 'наименование': 'name', 'товар': 'name', 'цена': 'retailPrice', 'розничная цена': 'retailPrice', 'себестоимость': 'costPrice', 'закупочная цена': 'costPrice', 'количество': 'stock', 'кол-во': 'stock', 'фото': 'imageUrl', 'image': 'imageUrl', 'ссылка на фото': 'imageUrl', 'код': 'sku', 'ед.': 'unit', 'единица': 'unit', 'популярное': 'featured', 'доп. фото': 'images', 'дополнительные фото': 'images', 'фото 2': 'images', 'цена до скидки': 'oldPrice', 'акция': 'oldPrice' });
+  Object.assign(m, { 'наименование': 'name', 'товар': 'name', 'цена': 'retailPrice', 'розничная цена': 'retailPrice', 'себестоимость': 'costPrice', 'закупочная цена': 'costPrice', 'количество': 'stock', 'кол-во': 'stock', 'фото': 'imageUrl', 'image': 'imageUrl', 'ссылка на фото': 'imageUrl', 'код': 'sku', 'ед.': 'unit', 'единица': 'unit', 'популярное': 'featured', 'доп. фото': 'images', 'дополнительные фото': 'images', 'фото 2': 'images', 'цена до скидки': 'oldPrice', 'акция': 'oldPrice', 'название каз': 'nameKk', 'название (қаз.)': 'nameKk', 'атауы': 'nameKk', 'описание каз': 'descriptionKk', 'сипаттамасы': 'descriptionKk' });
   return m;
 })();
 const yes = (v) => (typeof v === 'boolean' ? v : /^(да|yes|true|1|\+)$/i.test(String(v ?? '').trim()));
@@ -37,6 +37,8 @@ function rowToProduct(row) {
     stock: num(p.stock), isNew: yes(p.isNew), featured: yes(p.featured), imageUrl: normalizeImageUrl(p.imageUrl),
     images: String(p.images ?? '').trim() || Array.isArray(p.images) ? parseImageList(p.images) : undefined,
     oldPrice: p.oldPrice === undefined ? undefined : num(p.oldPrice),
+    nameKk: p.nameKk === undefined ? undefined : String(p.nameKk).trim(),
+    descriptionKk: p.descriptionKk === undefined ? undefined : String(p.descriptionKk).trim(),
   };
 }
 const productRow = (p) => ({
@@ -46,23 +48,29 @@ const productRow = (p) => ({
   'Фото (ссылка)': String(p.imageUrl || '').startsWith('data:') ? '' : p.imageUrl || '',
   'Доп. фото (ссылки)': (p.images || []).filter((u) => !String(u).startsWith('data:')).join(' '),
   'Старая цена': num(p.oldPrice) || '',
+  'Название (каз.)': p.nameKk || '', 'Описание (каз.)': p.descriptionKk || '',
 });
 export const SAMPLE_ROWS = [
-  ['', 'TS-100', 'Товар', 'Тачка садовая одноколесная, 100 л', 'Тачки', 'Оцинкованный кузов 100 л, грузоподъемность 150 кг, пневмоколесо 4.00-8.', 'шт', 24900, 21500, 19800, 16000, 30, 'нет', 'да', ''],
-  ['', 'TS-85L', 'Товар', 'Тачка садовая облегченная, 85 л', 'Тачки', 'Легкая тачка для дачи и огорода, кузов 85 л, нагрузка 120 кг.', 'шт', 18900, 16200, 15000, 12000, 25, 'да', 'нет', ''],
-  ['', 'TC-160', 'Товар', 'Тачка строительная двухколесная, 160 л', 'Тачки', 'Усиленная рама, кузов 1,2 мм, два пневмоколеса, нагрузка 250 кг.', 'шт', 42000, 37000, 34500, 28000, 12, 'нет', 'да', ''],
-  ['', 'UR-40', 'Товар', 'Урна уличная металлическая, 40 л', 'Урны', 'Сварной корпус, порошковая окраска, крепление к земле.', 'шт', 19900, 17200, 15900, 12500, 20, 'нет', 'да', ''],
-  ['', 'UR-OP', 'Товар', 'Урна опрокидывающаяся на стойках', 'Урны', 'Удобная выгрузка мусора, оцинкованный бак 30 л.', 'шт', 27500, 23800, 22000, 17500, 10, 'да', 'нет', ''],
-  ['', 'UR-PP', 'Товар', 'Урна с пепельницей, 35 л', 'Урны', 'Для входных групп и остановок, нержавеющая крышка-пепельница.', 'шт', 23900, 20500, 19000, 15000, 15, 'нет', 'нет', ''],
-  ['', 'WH-408P', 'Товар', 'Колесо пневматическое 4.00-8 для тачки', 'Колеса и комплектующие', 'Пневмоколесо с подшипниками, ось 20 мм.', 'шт', 6500, 5400, 4900, 3600, 80, 'нет', 'нет', ''],
-  ['', 'WH-408L', 'Товар', 'Колесо литое 3.25-8 (не прокалывается)', 'Колеса и комплектующие', 'Полиуретановое колесо, не требует подкачки.', 'шт', 8900, 7500, 6900, 5200, 40, 'да', 'нет', ''],
-  ['', 'MG-6', 'Товар', 'Мангал сварной на 6 шампуров', 'Сварочные изделия', 'Сталь 3 мм, сварной корпус, ножки с полкой.', 'шт', 34900, 30000, 28000, 21000, 8, 'нет', 'да', ''],
-  ['', 'SK-150', 'Товар', 'Скамейка садовая металлическая, 1,5 м', 'Сварочные изделия', 'Сварной каркас из профильной трубы, деревянные рейки.', 'шт', 45900, 39500, 36900, 28000, 6, 'да', 'нет', ''],
-  ['', 'OG-KL', 'Товар', 'Ограждение для клумбы, секция 2 м', 'Сварочные изделия', 'Сварная секция из прутка, покраска на выбор.', 'шт', 9900, 8500, 7900, 5800, 40, 'нет', 'нет', ''],
-  ['', 'INV-200', 'Товар', 'Сварочный инвертор 200 А (MMA)', 'Сварочное оборудование', 'Ток 20–200 А, электроды 1,6–5 мм, горячий старт.', 'шт', 59900, 52000, 48500, 40000, 10, 'нет', 'нет', ''],
-  ['', 'MR3-3-5', 'Товар', 'Электроды МР-3 3 мм, 5 кг', 'Сварочное оборудование', 'Для сварки углеродистых сталей.', 'пачка', 7900, 6800, 6300, 5000, 60, 'нет', 'нет', ''],
-  ['', '', 'Услуга', 'Сборка и ремонт тачки', 'Услуги', 'Сборка при покупке, замена колеса, оси или подшипников.', 'услуга', 3500, 3000, 2800, 1200, 0, 'нет', 'нет', ''],
-  ['', '', 'Услуга', 'Сварочные работы на заказ (1 час)', 'Услуги', 'Изделия по вашим размерам: урны, мангалы, ограждения, ремонт металлоконструкций.', 'час', 8000, 7000, 6500, 3000, 0, 'да', 'нет', ''],
+  ['', 'A1-100', 'Товар', 'Арба 1 балонная садовая, 100 л', '1 балон арба', 'Сварной кузов 100 л, рама из трубы, пневмобалон 4.00-8, нагрузка до 150 кг.', 'шт', 24900, 21500, 19800, 16000, 30, 'нет', 'да', '', '', '', 'Бір балонды бақша арбасы, 100 л', ''],
+  ['', 'A1-130', 'Товар', 'Арба 1 балонная усиленная, 130 л', '1 балон арба', 'Кузов 1,2 мм, усиленная рама, нагрузка до 200 кг.', 'шт', 29900, 25900, 23900, 19000, 20, 'да', 'нет', '', '', '', 'Бір балонды күшейтілген арба, 130 л', ''],
+  ['', 'A2-160', 'Товар', 'Арба 2 балонная строительная, 160 л', '2 балон арба', 'Два пневмобалона, устойчивая на неровной земле, нагрузка до 250 кг.', 'шт', 42000, 37000, 34500, 28000, 12, 'нет', 'да', '', '', '', 'Екі балонды құрылыс арбасы, 160 л', ''],
+  ['', 'A2-200', 'Товар', 'Арба 2 балонная усиленная, 200 л', '2 балон арба', 'Для стройки и хозяйства, кузов 1,5 мм, нагрузка до 300 кг.', 'шт', 52000, 45500, 42500, 34000, 8, 'нет', 'нет', '', '', '', 'Екі балонды күшейтілген арба, 200 л', ''],
+  ['', 'OS-1', 'Товар', 'Ошақ на 1 казан', 'Ошақтар', 'Сварной ошақ из стали 3 мм под казан 12–22 л, дверца для дров.', 'шт', 35000, 30500, 28500, 22000, 10, 'нет', 'да', '', '', '', 'Бір қазанға арналған ошақ', ''],
+  ['', 'OS-2T', 'Товар', 'Ошақ с трубой на 2 казана', 'Ошақтар', 'Две конфорки под казаны, дымовая труба, зольник.', 'шт', 68000, 59000, 55000, 43000, 5, 'да', 'нет', '', '', '', 'Мұржасы бар екі қазанды ошақ', ''],
+  ['', 'MG-6', 'Товар', 'Мангал разборный на 6 шампуров', 'Мангалдар', 'Сталь 2 мм, собирается без инструментов, удобно брать в дорогу.', 'шт', 15900, 13800, 12800, 9500, 25, 'нет', 'нет', '', '', '', 'Жиналмалы мангал, 6 шампурға', ''],
+  ['', 'MG-KR', 'Товар', 'Мангал с крышей и полкой', 'Мангалдар', 'Сварной мангал на 10 шампуров с навесом, полкой и местом для дров.', 'шт', 89000, 77000, 72000, 56000, 4, 'да', 'да', '', '', '', 'Шатыры мен сөресі бар мангал', ''],
+  ['', 'SA-GB', 'Товар', 'Спец. арба для газовых баллонов', 'Спец. арба', 'Тележка под 1–2 баллона, ремень-фиксатор, литые колеса.', 'шт', 22000, 19000, 17500, 13500, 15, 'нет', 'нет', '', '', '', 'Газ баллондарына арналған арнайы арба', ''],
+  ['', 'SA-MS', 'Товар', 'Спец. арба для мешков и грузов', 'Спец. арба', 'Двухколесная тележка, нагрузка до 200 кг, складная ручка.', 'шт', 19500, 16900, 15600, 12000, 15, 'нет', 'нет', '', '', '', 'Қаптар мен жүкке арналған арнайы арба', ''],
+  ['', 'KT-BN', 'Товар', 'Котел для бани', 'Котелдар', 'Сварной котел из стали 4 мм с баком для воды.', 'шт', 145000, 126000, 118000, 92000, 3, 'нет', 'да', '', '', '', 'Монша қазандығы', ''],
+  ['', 'KT-12', 'Товар', 'Котел твердотопливный для дома, 12 кВт', 'Котелдар', 'Для отопления дома до 120 кв. м, дрова и уголь.', 'шт', 189000, 165000, 154000, 122000, 2, 'да', 'нет', '', '', '', 'Үйге арналған қатты отынды қазандық, 12 кВт', ''],
+  ['', 'BT-90', 'Товар', 'Корыто для бетона и раствора, 90 л', 'Для бетона', 'Сварное корыто из стали 1,5 мм, усиленные ребра.', 'шт', 14500, 12500, 11600, 8800, 20, 'нет', 'нет', '', '', '', 'Бетон мен ерітіндіге арналған астау, 90 л', ''],
+  ['', 'BT-NS', 'Товар', 'Носилки для бетона', 'Для бетона', 'Металлические носилки с удобными ручками, 60 л.', 'шт', 11900, 10300, 9500, 7200, 20, 'нет', 'нет', '', '', '', 'Бетонға арналған зембіл', ''],
+  ['', 'BL-408P', 'Товар', 'Балон пневматический 4.00-8 для арбы', 'Балоны', 'Колесо с подшипниками, ось 20 мм.', 'шт', 6500, 5400, 4900, 3600, 80, 'нет', 'нет', '', '', '', 'Арбаға арналған пневматикалық балон 4.00-8', ''],
+  ['', 'BL-325L', 'Товар', 'Балон литой 3.25-8 (не прокалывается)', 'Балоны', 'Полиуретановое колесо, не требует подкачки.', 'шт', 8900, 7500, 6900, 5200, 40, 'да', 'нет', '', '', '', 'Құйма балон 3.25-8 (тесілмейді)', ''],
+  ['', 'PL-4', 'Товар', 'Полка металлическая, 4 яруса', 'Полки, вешалки', 'Сварной стеллаж для гаража и кладовой, нагрузка до 80 кг на полку.', 'шт', 27500, 23800, 22000, 17000, 10, 'нет', 'нет', '', '', '', 'Металл сөре, 4 қабат', ''],
+  ['', 'VS-N', 'Товар', 'Вешалка напольная металлическая', 'Полки, вешалки', 'Вешалка с полкой для обуви, порошковая окраска.', 'шт', 16900, 14600, 13500, 10200, 12, 'нет', 'нет', '', '', '', 'Еденге қойылатын металл ілгіш', ''],
+  ['', 'RZ-PK', 'Товар', 'Подставка под казан', 'Разное', 'Сварная подставка-тренога под казан 8–22 л.', 'шт', 7500, 6400, 5900, 4300, 30, 'нет', 'нет', '', '', '', 'Қазан тұғыры', ''],
+  ['', 'RZ-UR', 'Товар', 'Урна уличная металлическая, 40 л', 'Разное', 'Сварной корпус, порошковая окраска, крепление к земле.', 'шт', 19900, 17200, 15900, 12500, 10, 'нет', 'нет', '', '', '', 'Металл көше урнасы, 40 л', ''],
 ];
 
 /* ------------------------------- Подразделы ---------------------------- */
@@ -108,7 +116,7 @@ function productsBody() {
         <label class="field"><span>Артикул</span><input type="text" name="sku"></label>
         <label class="field"><span>Ед. изм.</span><input type="text" name="unit" placeholder="шт"></label></div>
       <label class="field"><span>Название</span><input type="text" name="name" required></label>
-      <label class="field"><span>Категория</span><input type="text" name="category" list="pfCats"></label><datalist id="pfCats" data-live="pc">${D.categories().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist>
+      <label class="field"><span>Категория</span><input type="text" name="category" list="pfCats"></label><datalist id="pfCats" data-live="pc">${D.categoryOptions().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist>
       <div class="field-grid field-grid--4">
         <label class="field"><span>Розница</span><input type="number" name="retailPrice" min="0" step="1" required></label>
         <label class="field"><span>Магазину</span><input type="number" name="storePrice" min="0" step="1"></label>
@@ -128,6 +136,11 @@ function productsBody() {
         <div class="extra-strip" id="pfExtra"></div>
         <label class="btn btn--ghost btn--sm file-btn" style="align-self:flex-start">${icon('upload')}Добавить фото файлами<input type="file" id="pfImagesFiles" accept="image/*" multiple></label></div>
       <label class="field"><span>Описание</span><textarea name="description" rows="3"></textarea></label>
+      <div class="field-grid">
+        <label class="field"><span>Название (каз.)</span><input type="text" name="nameKk" placeholder="Необязательно"></label>
+        <label class="field"><span>Описание (каз.)</span><textarea name="descriptionKk" rows="2" placeholder="Необязательно"></textarea></label>
+      </div>
+      <p class="note">Казахское название и описание показываются, когда на сайте выбран язык «ҚАЗ». Если не заполнены — показывается русский текст.</p>
       <p class="note">Если цены магазина и дилера не указаны, они равны рознице. Маржа = цена − закуп.</p>
       <div class="btn-row"><button type="submit" class="btn btn--primary">${icon('check')}Сохранить</button></div>
     </form>
@@ -201,6 +214,10 @@ function settingsBody() {
       <label class="field"><span>О компании</span><textarea name="aboutText" rows="4" placeholder="Кто вы, что производите и продаете">${esc(s.aboutText || '')}</textarea></label>
       <label class="field"><span>Сервис и гарантии</span><textarea name="serviceText" rows="4" placeholder="Гарантия, ремонт, обслуживание">${esc(s.serviceText || '')}</textarea></label>
       <label class="field"><span>Доставка</span><textarea name="deliveryText" rows="4" placeholder="Самовывоз, доставка по городу, сроки, стоимость">${esc(s.deliveryText || '')}</textarea></label>
+      <h3>Те же страницы на казахском (для языка «ҚАЗ»)</h3>
+      <label class="field"><span>Компания туралы</span><textarea name="aboutTextKk" rows="3">${esc(s.aboutTextKk || '')}</textarea></label>
+      <label class="field"><span>Сервис және кепілдік</span><textarea name="serviceTextKk" rows="3">${esc(s.serviceTextKk || '')}</textarea></label>
+      <label class="field"><span>Жеткізу</span><textarea name="deliveryTextKk" rows="3">${esc(s.deliveryTextKk || '')}</textarea></label>
       <p class="note">Страница «Контакты» собирается из телефона, WhatsApp, адреса и часов работы.</p>
       <div class="btn-row"><button type="submit" class="btn btn--primary">${icon('check')}Сохранить</button></div></form>
     <section class="panel stack" data-live="sc"><h2 class="panel__title">Подключение</h2>
@@ -238,7 +255,7 @@ function categoriesBody() {
         <td><label class="check"><input type="checkbox" data-cat-show ${m.hidden ? '' : 'checked'}>Да</label></td>
       </tr>`; }).join('')}</tbody></table></div>
       <div class="btn-row"><button type="button" class="btn btn--primary" data-action="cats-save">${icon('check')}Сохранить категории</button></div>`
-      : emptyState('package', 'Категорий пока нет', 'Укажите категорию у товаров (например «Тачки», «Урны») — плитки появятся автоматически.')}
+      : emptyState('package', 'Категорий пока нет', 'Укажите категорию у товаров (например «1 балон арба», «Мангалдар») — плитки появятся автоматически.')}
   </section>`;
 }
 export function onCategoryFile(input) {
@@ -336,7 +353,7 @@ export function fillProductForm(p) {
   $('#pfTitle').textContent = p ? 'Редактирование: ' + p.name : 'Новый товар / услуга';
   if (p) {
     f.type.value = p.type === 'service' ? 'service' : 'product';
-    ['sku', 'unit', 'name', 'category', 'description'].forEach((k) => { f[k].value = p[k] || ''; });
+    ['sku', 'unit', 'name', 'category', 'description', 'nameKk', 'descriptionKk'].forEach((k) => { f[k].value = p[k] || ''; });
     ['retailPrice', 'storePrice', 'dealerPrice', 'costPrice', 'stock'].forEach((k) => { f[k].value = num(p[k]); });
     f.isNew.checked = Boolean(p.isNew); f.featured.checked = Boolean(p.featured);
     f.imageUrl.value = String(p.imageUrl || '').startsWith('data:') ? '' : p.imageUrl || '';
@@ -410,7 +427,7 @@ export async function submitProduct(form) {
   if (!imageUrl && images.length) imageUrl = images.shift();
   images = images.filter((u) => u !== imageUrl).slice(0, 7);
   await Svc.saveProduct({
-    type: form.type.value, sku: v('sku'), unit: v('unit'), name: v('name'), category: v('category'), description: v('description'),
+    type: form.type.value, sku: v('sku'), unit: v('unit'), name: v('name'), category: v('category'), description: v('description'), nameKk: v('nameKk'), descriptionKk: v('descriptionKk'),
     retailPrice: v('retailPrice'), storePrice: v('storePrice'), dealerPrice: v('dealerPrice'), costPrice: v('costPrice'), stock: v('stock'),
     isNew: form.isNew.checked, featured: form.featured.checked, imageUrl, images, oldPrice: v('oldPrice'),
   }, existing);
@@ -455,7 +472,7 @@ Object.assign(Actions, {
   'prod-template': () => {
     const t = templateRows();
     if (hasXLSX()) exportXLSX('mir-tachek-shablon-kataloga.xlsx', [{ name: 'Каталог', headers: t.headers, rows: t.rows }, { name: 'Инструкция', headers: ['Колонка', 'Что указывать'], rows: [
-      ['ID', 'Оставьте пустым для новых. Для обновления — ID из экспорта'], ['Тип', 'Товар или Услуга'], ['Розница', 'Цена для покупателей'], ['Цена магазина', 'Оптовая цена для магазинов'],
+      ['ID', 'Оставьте пустым для новых. Для обновления — ID из экспорта'], ['Тип', 'Товар или Услуга'], ['Категория', 'Одна из: ' + APP.CATEGORIES.join('; ') + '. Можно добавить свою'], ['Розница', 'Цена для покупателей'], ['Цена магазина', 'Оптовая цена для магазинов'],
       ['Цена дилера', 'Цена, по которой компания выдает товар дилеру'], ['Закуп', 'Себестоимость — видит только администратор'], ['Остаток', 'Количество на складе (для услуг 0)'],
       ['Новинка', 'да / нет'], ['На главной', 'да / нет — показывать в карусели'], ['Фото (ссылка)', 'Прямая ссылка на изображение https://...'],
     ].map(([a, b]) => ({ 'Колонка': a, 'Что указывать': b })) }]);
@@ -468,7 +485,7 @@ Object.assign(Actions, {
     // порядок плиток примера на главной (если еще не задан)
     const meta = Object.assign({}, Data.settings.categories || {});
     let changed = false;
-    ['Тачки', 'Урны', 'Сварочные изделия', 'Колеса и комплектующие', 'Сварочное оборудование', 'Услуги'].forEach((c, i) => {
+    APP.CATEGORIES.forEach((c, i) => {
       if (!meta[c]) { meta[c] = { imageUrl: '', order: i + 1, hidden: false }; changed = true; }
     });
     if (changed) await Svc.saveSettings({ categories: meta });
@@ -518,6 +535,7 @@ export async function submitSettings(form) {
     companyName: form.companyName.value.trim() || APP.BRAND, whatsapp: form.whatsapp.value.replace(/\D/g, ''),
     address: form.address.value.trim(), hours: form.hours.value.trim(), lowStock: num(form.lowStock.value),
     phone: form.phone.value.trim(), aboutText: form.aboutText.value.trim(), serviceText: form.serviceText.value.trim(), deliveryText: form.deliveryText.value.trim(),
+    aboutTextKk: form.aboutTextKk.value.trim(), serviceTextKk: form.serviceTextKk.value.trim(), deliveryTextKk: form.deliveryTextKk.value.trim(),
   });
   App.invalidate();
   toast('Настройки сохранены', 'ok');

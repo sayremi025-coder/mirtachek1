@@ -829,3 +829,10 @@ html.lb-open, html.lb-open body { overflow: hidden; }
   .lb__nav--prev { left: 6px; }
   .lb__nav--next { right: 6px; }
 }
+
+/* Переключатель языка ҚАЗ / РУС */
+.lang-switch { display: inline-flex; background: var(--dark-2); border: 1px solid var(--dark-3); border-radius: var(--radius-sm); padding: 3px; gap: 2px; }
+.lang-switch button { border: 0; background: none; color: #b8bdc8; font-weight: 700; font-size: 12px; letter-spacing: .04em; padding: 6px 9px; border-radius: 6px; cursor: pointer; }
+.lang-switch button:hover { color: #fff; }
+.lang-switch button.is-active { background: var(--accent); color: #fff; }
+@media (max-width: 760px) { .lang-switch button { padding: 6px 7px; } }

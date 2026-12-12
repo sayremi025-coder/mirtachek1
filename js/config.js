@@ -13,12 +13,12 @@
 export const USE_DEMO = false; // LIVE по умолчанию
 
 export const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyBJTbCyZHbrijeglKQ9566136AtMlgKrtQ",
-  authDomain: "oybek-e501a.firebaseapp.com",
-  projectId: "oybek-e501a",
-  storageBucket: "oybek-e501a.firebasestorage.app",
-  messagingSenderId: "1042259919778",
-  appId: "1:1042259919778:web:93a4721870aff250d928fb"
+  apiKey: '',
+  authDomain: '',
+  projectId: '',
+  storageBucket: '',
+  messagingSenderId: '',
+  appId: '',
 };
 
 // Необязательно. Email владельца (нижний регистр); если заполнен — должен совпадать со списком в firestore.rules
@@ -35,6 +35,8 @@ export const APP = {
   TABLE_SIZE: 15,       // строки таблиц
   VIEWS_LIMIT: 2000,    // сколько последних просмотров загружать админу
   LOW_STOCK: 5,         // порог «мало на складе» по умолчанию
+  // Категории каталога в порядке плиток на главной (порядок можно поменять в «Управление → Категории»)
+  CATEGORIES: ['1 балон арба', '2 балон арба', 'Ошақтар', 'Мангалдар', 'Спец. арба', 'Котелдар', 'Для бетона', 'Балоны', 'Полки, вешалки', 'Разное'],
   FIREBASE_SDK: '10.14.1',
 };
 
